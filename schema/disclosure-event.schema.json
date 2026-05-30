@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mizcausevic-dev/state-government-ai-disclosure-tracker/blob/main/schema/disclosure-event.schema.json",
+  "title": "State + Federal Government AI Disclosure Lifecycle Event",
+  "description": "A timestamped lifecycle event in a US federal executive order, OMB memorandum, federal-agency AI policy, or state / local government AI law that governs how government itself uses AI. DISTINCT from EdTech / InsurTech / HR Tech / FinTech / PropTech trackers — those cover regulators TELLING THE PRIVATE SECTOR what to do; this one covers GOVERNMENT'S OWN AI USE rules.",
+  "type": "object",
+  "required": ["event_id", "jurisdiction", "timestamp", "lifecycle_state", "citation"],
+  "additionalProperties": false,
+  "properties": {
+    "event_id":         {"type": "string", "minLength": 1},
+    "jurisdiction":     {"type": "string", "pattern": "^(US|US-[A-Z]{2})(-[A-Z0-9-]+)?$", "description": "US (federal) OR US-XX (state) OR US-XX-CITY (local) OR US-DC OR US-PR OR US-VI"},
+    "timestamp":        {"type": "string", "format": "date-time"},
+    "lifecycle_state": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "in-public-comment",
+        "executive-order-signed",
+        "memorandum-issued",
+        "regulation-proposed",
+        "regulation-finalized",
+        "statute-enacted-awaiting-effective",
+        "effective",
+        "amended",
+        "superseded",
+        "rescinded",
+        "sunset"
+      ]
+    },
+    "regulatory_vehicle": {
+      "type": "string",
+      "enum": [
+        "federal-executive-order",
+        "federal-omb-memorandum",
+        "federal-agency-internal-policy",
+        "federal-statute",
+        "federal-regulation-cfr",
+        "federal-osstp-blueprint",
+        "state-executive-order",
+        "state-legislative-statute",
+        "state-agency-policy",
+        "local-ordinance",
+        "local-mayoral-action-plan"
+      ]
+    },
+    "citation": {
+      "type": "object",
+      "required": ["short_label", "jurisdictional_uri"],
+      "additionalProperties": false,
+      "properties": {
+        "short_label":          {"type": "string"},
+        "long_title":           {"type": "string"},
+        "jurisdictional_uri":   {"type": "string", "format": "uri"},
+        "session_year":         {"type": "integer", "minimum": 1900, "maximum": 2100}
+      }
+    },
+    "effective_date":   {"type": "string", "format": "date"},
+    "sunset_date":      {"type": "string", "format": "date"},
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "covered_decisions": {
+          "type": "array",
+          "items": {"type": "string", "enum": [
+            "benefit-determination",
+            "federal-contracting",
+            "foia-processing",
+            "tax-administration",
+            "law-enforcement-triage",
+            "public-services-chatbot",
+            "regulatory-permitting",
+            "criminal-justice-risk-assessment",
+            "social-services-eligibility",
+            "agency-personnel-management",
+            "ai-acquisition-procurement",
+            "federal-ai-use-case-inventory-publication"
+          ]}
+        },
+        "covered_actors": {
+          "type": "array",
+          "items": {"type": "string", "enum": [
+            "federal-executive-agency",
+            "federal-independent-agency",
+            "federal-contractor",
+            "federal-subcontractor-flowdown",
+            "state-executive-agency",
+            "local-government-agency",
+            "tribal-government-agency",
+            "territorial-government-agency",
+            "ai-vendor-to-government"
+          ]}
+        }
+      }
+    },
+    "obligation_kinds": {
+      "type": "array",
+      "items": {"type": "string", "enum": [
+        "federal-ai-use-case-inventory-publication-required",
+        "agency-ai-officer-designation-required",
+        "agency-ai-strategy-publication-required",
+        "rights-impacting-ai-minimum-practices-required",
+        "safety-impacting-ai-minimum-practices-required",
+        "impact-assessment-required",
+        "ongoing-monitoring-required",
+        "human-review-pathway-required",
+        "consumer-notice-required",
+        "ada-section-508-accessibility-required",
+        "privacy-act-compliance-required",
+        "foia-readiness-required",
+        "fedramp-authorization-required",
+        "external-third-party-audit-required",
+        "nist-ai-rmf-application-required",
+        "ai-procurement-contract-clause-required",
+        "waiver-process-documented"
+      ]}
+    },
+    "issuing_authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "authority_code":  {"type": "string", "description": "e.g. 'POTUS', 'OMB', 'OSTP', 'GSA', 'NIST', 'CA-CDT', 'CT-OPM', 'NYC-OTI'"},
+        "authority_name":  {"type": "string"},
+        "authority_uri":   {"type": "string", "format": "uri"},
+        "concurrent_authorities":{"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "supersedes_event_id":    {"type": "string"},
+    "notes":                  {"type": "string"}
+  },
+  "allOf": [
+    {"if": {"properties": {"lifecycle_state": {"const": "effective"}}},  "then": {"required": ["effective_date"]}},
+    {"if": {"properties": {"lifecycle_state": {"const": "sunset"}}},     "then": {"required": ["sunset_date"]}},
+    {"if": {"properties": {"lifecycle_state": {"enum": ["superseded", "amended", "rescinded"]}}}, "then": {"required": ["supersedes_event_id"]}}
+  ]
+}
